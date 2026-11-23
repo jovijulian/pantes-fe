@@ -36,6 +36,7 @@ interface CustomTableProps {
   currentPage?: number;
   perPage?: number;
   onRowClick?: (rowData: any) => void;
+  renderExpandedRow?: (rowData: any, index: number) => React.ReactNode;
 }
 
 export default function CustomTable({
@@ -53,6 +54,7 @@ export default function CustomTable({
   currentPage,
   perPage: propPerPage,
   onRowClick,
+  renderExpandedRow,
 }: CustomTableProps) {
   // Internal pagination state
   const [page, setPage] = useState(1);
@@ -283,31 +285,42 @@ export default function CustomTable({
               ) : (
                 data.map((row, index) => {
                   const isClickable = !!onRowClick;
+                  const expandedContent = renderExpandedRow ? renderExpandedRow(row, index) : null;
+                  const colSpanCount = columns.length + (selection ? 1 : 0);
 
                   return (
-                    <TableRow key={row.id || index} onClick={() => isClickable && onRowClick(row)} className={isClickable ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800" : ""}>
-                    {selection && (
-                      <TableCell className="px-5 py-4">
-                        <input
-                          type="checkbox"
-                          checked={checkedData.some(
-                            (item) => item.id == row.id
-                          )}
-                          onChange={(e) =>
-                            handleRowSelect(row, e.target.checked)
-                          }
-                          className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
-                        />
-                      </TableCell>
-                    )}
-                    {columns.map((column) => (
-                      <TableCell key={column.id} className="px-5 py-4 text-start">
-                        <div className="text-gray-800 text-theme-sm dark:text-white/90">
-                          {renderCellContent(column, row)}
-                        </div>
-                      </TableCell>
-                    ))}
-                  </TableRow>
+                    <React.Fragment key={row.id || index}>
+                      <TableRow onClick={() => isClickable && onRowClick(row)} className={isClickable ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800" : ""}>
+                        {selection && (
+                          <TableCell className="px-5 py-4">
+                            <input
+                              type="checkbox"
+                              checked={checkedData.some(
+                                (item) => item.id == row.id
+                              )}
+                              onChange={(e) =>
+                                handleRowSelect(row, e.target.checked)
+                              }
+                              className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                            />
+                          </TableCell>
+                        )}
+                        {columns.map((column) => (
+                          <TableCell key={column.id} className="px-5 py-4 text-start">
+                            <div className="text-gray-800 text-theme-sm dark:text-white/90">
+                              {renderCellContent(column, row)}
+                            </div>
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                      {expandedContent && (
+                        <TableRow className="bg-gray-50/70 dark:bg-white/[0.02]">
+                          <TableCell colSpan={colSpanCount} className="px-5 py-4">
+                            {expandedContent}
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </React.Fragment>
                   );
                 })
               )}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
 import moment from "moment";
 import { toast } from "react-toastify";
 import _ from "lodash";
@@ -19,7 +19,9 @@ import {
     FileClock,
     Check,
     X,
-    Wallet
+    Wallet,
+    ChevronDown,
+    ChevronRight
 } from "lucide-react";
 import Table from "@/components/tables/Table";
 import { endpointUrl, httpGet } from "@/../helpers";
@@ -51,6 +53,7 @@ interface ICTReport {
     deposit_date?: string;
     purpose?: string;
     qty?: number;
+    detail?: ICTReport[];
 }
 
 
@@ -63,6 +66,7 @@ export default function CTReportPage() {
     const [notInvoice, setNotInvoice] = useState(0);
     const [lastPage, setLastPage] = useState(1);
     const [count, setCount] = useState(0);
+    const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
     const router = useRouter();
     const DEFAULT_FILTERS = {
         page: 1,
@@ -81,6 +85,7 @@ export default function CTReportPage() {
     const fetchData = async (status: string) => {
         setIsLoadingReport(true);
         setReportData([]);
+        setExpandedRows({});
         try {
             let url = "";
             if (status === "1") {
@@ -233,6 +238,60 @@ export default function CTReportPage() {
 
     const formatNumber = (val: string | number) => Number(val).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const formatRupiah = (val: string | number) => "Rp " + Number(val).toLocaleString('id-ID');
+
+    const toggleRowExpand = useCallback((key: string) => {
+        setExpandedRows((prev) => ({
+            ...prev,
+            [key]: !prev[key],
+        }));
+    }, []);
+
+    const renderExpandedRow = useCallback((row: ICTReport) => {
+        if (activeTab !== "3" || subTabStock !== "summary") return null;
+        const rowKey = row.item_type ?? "__empty__";
+        if (!expandedRows[rowKey] || !Array.isArray(row.detail) || row.detail.length === 0) {
+            return null;
+        }
+
+        return (
+            <div className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-xs">
+                <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200 text-sm">
+                        <thead className="bg-gray-50">
+                            <tr>
+                                <th className="px-4 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase">Tanggal Pesan</th>
+                                <th className="px-4 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase">Supplier</th>
+                                <th className="px-4 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase">Kode Barang</th>
+                                <th className="px-4 py-2.5 text-right text-xs font-semibold text-gray-500 uppercase">Cokim</th>
+                                <th className="px-4 py-2.5 text-right text-xs font-semibold text-gray-500 uppercase">Weight (Gr)</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100 bg-white">
+                            {row.detail.map((item, idx) => (
+                                <tr key={item.code_item || idx} className="hover:bg-gray-50/60">
+                                    <td className="px-4 py-2.5 whitespace-nowrap text-gray-700">
+                                        {item.order_date ? moment(item.order_date).format("DD MMM YYYY") : "-"}
+                                    </td>
+                                    <td className="px-4 py-2.5 whitespace-nowrap text-gray-700 uppercase">
+                                        {typeof item.supplier === "object" ? item.supplier?.name : (item.supplier || "-")}
+                                    </td>
+                                    <td className="px-4 py-2.5 whitespace-nowrap font-mono font-semibold text-gray-800">
+                                        {item.code_item || "-"}
+                                    </td>
+                                    <td className="px-4 py-2.5 whitespace-nowrap text-right text-gray-700">
+                                        {item.cokim ? formatNumber(item.cokim) : "-"}
+                                    </td>
+                                    <td className="px-4 py-2.5 whitespace-nowrap text-right font-bold text-gray-800">
+                                        {item.weight ? formatNumber(item.weight) : "0"}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        );
+    }, [activeTab, subTabStock, expandedRows]);
 
     const activeTabsList = [
         { id: "1", label: "Belum Terima", icon: Inbox },
@@ -437,6 +496,33 @@ export default function CTReportPage() {
         if (activeTab === "3") {
             if (subTabStock === "summary") {
                 return [
+                    {
+                        id: "expand",
+                        header: "",
+                        cell: ({ row }: { row: ICTReport }) => {
+                            const hasDetail = Array.isArray(row.detail) && row.detail.length > 0;
+                            if (!hasDetail) return null;
+                            const rowKey = row.item_type ?? "__empty__";
+                            const isExpanded = !!expandedRows[rowKey];
+                            return (
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggleRowExpand(rowKey);
+                                    }}
+                                    className="p-1.5 rounded-md hover:bg-gray-100 text-gray-600 transition-colors cursor-pointer"
+                                    aria-label={isExpanded ? "Collapse detail" : "Expand detail"}
+                                >
+                                    {isExpanded ? (
+                                        <ChevronDown className="w-4 h-4 text-blue-600" />
+                                    ) : (
+                                        <ChevronRight className="w-4 h-4 text-gray-500" />
+                                    )}
+                                </button>
+                            );
+                        }
+                    },
                     {
                         id: "item_type",
                         header: "Jenis Barang",
@@ -653,7 +739,7 @@ export default function CTReportPage() {
         }
 
         return [];
-    }, [activeTab, subTabStock, router]);
+    }, [activeTab, subTabStock, router, expandedRows, toggleRowExpand]);
 
     const handlePageChange = (page: number) => {
         setFilter("page", page);
@@ -875,7 +961,12 @@ export default function CTReportPage() {
                             total={activeTab === "4" ? count : undefined}
                             onPageChange={handlePageChange}
                             onPerPageChange={handlePerPageChange}
-                            // onRowClick={handleRowClick}
+                            onRowClick={activeTab === "3" && subTabStock === "summary" ? (row: ICTReport) => {
+                                if (Array.isArray(row.detail) && row.detail.length > 0) {
+                                    toggleRowExpand(row.item_type ?? "__empty__");
+                                }
+                            } : undefined}
+                            renderExpandedRow={activeTab === "3" && subTabStock === "summary" ? renderExpandedRow : undefined}
                             currentPage={filters.page}
                             perPage={filters.per_page}
                         />
