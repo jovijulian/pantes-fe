@@ -49,6 +49,7 @@ interface IDepositData {
     no_payment: string;
     date: string;
     validated_date: string | null;
+    completed_date: string | null;
     deposit_date: string | null;
     paid_off_date: string | null;
     notes: string;
@@ -400,8 +401,7 @@ export default function DepositDetailPage() {
                                 <InfoRow label="Catatan" value={data.notes || "-"} />
                                 <InfoRow label="Dibuat" value={formatDate(data.created_at)} />
                                 <InfoRow label="Tgl. Validasi" value={formatDate(data.validated_date)} />
-                                <InfoRow label="Tgl. Setor" value={formatDate(data.deposit_date)} />
-                                <InfoRow label="Tgl. Lunas" value={formatDate(data.paid_off_date)} />
+                                <InfoRow label="Tgl. Selesai" value={formatDate(data.completed_date)} />
                             </div>
                         </div>
                     </div>
