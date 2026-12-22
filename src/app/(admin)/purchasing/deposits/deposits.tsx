@@ -12,7 +12,7 @@ import {
 } from "react-icons/fa";
 import Select from '@/components/form/Select-custom';
 import _ from "lodash";
-import ChangeStatusDepositModal from "@/components/modal/ChangeStatusDepositModal";
+import ChangeStatusDepositModal from "@/components/modal/ChangeStatusDeposit2Modal";
 import { Loader2 } from "lucide-react";
 import { useTableFilters } from "@/hooks/useTableFilters";
 import DeactiveModal from "@/components/modal/deactive/Deactive";
@@ -30,12 +30,11 @@ interface IDeposit {
     created_at: string;
     updated_at: string;
 }
-type ModalAction = 'Validasi' | 'Setor' | 'Lunas' | null;
+type ModalAction = 'Validasi' | 'Selesai' | null;
 const statusOptions = [
     { value: "1", label: "Baru" },
     { value: "2", label: "Valid" },
-    { value: "3", label: "Setor" },
-    { value: "4", label: "Lunas" },
+    { value: "3", label: "Selesai" },
 ];
 
 interface SelectOption { value: string; label: string; }
@@ -77,8 +76,7 @@ export default function DepositsPage() {
         switch (status) {
             case '1': color = 'warning'; label = 'Baru'; break;
             case '2': color = 'info'; label = 'Valid'; break;
-            case '3': color = 'info'; label = 'Setor'; break;
-            case '4': color = 'success'; label = 'Lunas'; break;
+            case '3': color = 'info'; label = 'Selesai'; break;
             default: color = 'warning'; label = 'Baru'; break;
         }
         return <Badge color={color}>{label}</Badge>;
@@ -182,16 +180,12 @@ export default function DepositsPage() {
                 payload.validated_date = moment(date).format('YYYY-MM-DD');
                 successMessage = "Setor berhasil divalidasi!";
                 break;
-            case 'Setor':
+            case 'Selesai':
                 payload.status = "3";
                 payload.deposit_date = moment(date).format('YYYY-MM-DD');
-                successMessage = "Setor berhasil di-setor!";
+                successMessage = "Selesai setor!";
                 break;
-            case 'Lunas':
-                payload.status = "4";
-                payload.paid_off_date = moment(date).format('YYYY-MM-DD');
-                successMessage = "Setor berhasil dilunasi!";
-                break;
+            
             default:
                 setIsSubmitting(false);
                 return;

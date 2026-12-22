@@ -12,7 +12,7 @@ import {
     FileText, DollarSign, Scale, UserCheck, Truck, PackagePlus, Package, Edit, Trash2, Download
 } from "lucide-react";
 import Badge from "@/components/ui/badge/Badge";
-import ChangeStatusDepositModal from "@/components/modal/ChangeStatusDepositModal";
+import ChangeStatusDepositModal from "@/components/modal/ChangeStatusDeposit2Modal";
 import SelectItemSetorModal from "@/components/modal/SelectItemSetorModal";
 import DeleteConfirmationModal from "@/components/modal/deactive/DeleteItemDepositConfirmationModal";
 import axios from "axios";
@@ -60,7 +60,7 @@ interface IDepositData {
     details: IDepositDetail[];
     supplier_id: number | null;
 }
-type ModalAction = 'Validasi' | 'Setor' | 'Lunas' | null;
+type ModalAction = 'Validasi' | 'Selesai' | null;
 
 export default function DepositDetailPage() {
     const [data, setData] = useState<IDepositData | null>(null);
@@ -156,8 +156,7 @@ export default function DepositDetailPage() {
         let newStatus = "";
         switch (modalAction) {
             case 'Validasi': newStatus = "2"; break;
-            case 'Setor': newStatus = "3"; break;
-            case 'Lunas': newStatus = "4"; break;
+            case 'Selesai': newStatus = "3"; break;
             default: setIsSubmitting(false); return;
         }
 
@@ -410,7 +409,7 @@ export default function DepositDetailPage() {
                 </div>
 
                 <div className="flex justify-end gap-3 mt-8 pt-6 border-t">
-                    {currentStatus === "1" && role !== '5' &&(
+                    {currentStatus === "1" && (
                         <button
                             className="px-5 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700"
                             onClick={() => handleOpenStatusModal('Validasi')}
@@ -419,16 +418,16 @@ export default function DepositDetailPage() {
                             Validasi
                         </button>
                     )}
-                    {currentStatus === "2" && role !== '5' &&(
+                    {currentStatus === "2" && role !== '5' && (
                         <button
                             className="px-5 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700"
-                            onClick={() => handleOpenStatusModal('Setor')}
+                            onClick={() => handleOpenStatusModal('Selesai')}
                         >
                             <Check className="w-4 h-4 inline-block -mt-1 mr-1" />
-                            Tandai Setor
+                            Tandai Selesai
                         </button>
                     )}
-                    {currentStatus === "3" && role !== '5' &&(
+                    {/* {currentStatus === "3" && role !== '5' &&(
                         <button
                             className="px-5 py-2 rounded-lg bg-purple-600 text-white hover:bg-purple-700"
                             onClick={() => handleOpenStatusModal('Lunas')}
@@ -436,7 +435,7 @@ export default function DepositDetailPage() {
                             <DollarSign className="w-4 h-4 inline-block -mt-1 mr-1" />
                             Tandai Lunas
                         </button>
-                    )}
+                    )} */}
                 </div>
             </ComponentCard>
 

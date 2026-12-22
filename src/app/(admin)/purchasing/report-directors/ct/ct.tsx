@@ -61,6 +61,7 @@ export default function CTReportPage() {
     const [activeTab, setActiveTab] = useState<"1" | "2" | "3" | "4" | null>(null);
     const [subTabStock, setSubTabStock] = useState<"all" | "summary">("all");
     const [reportData, setReportData] = useState<ICTReport[]>([]);
+    const [stockDipesanData, setStockDipesanData] = useState<ICTReport[]>([]);
     const [isLoadingReport, setIsLoadingReport] = useState(false);
     const [isExporting, setIsExporting] = useState(false);
     const [notInvoice, setNotInvoice] = useState(0);
@@ -85,6 +86,7 @@ export default function CTReportPage() {
     const fetchData = async (status: string) => {
         setIsLoadingReport(true);
         setReportData([]);
+        setStockDipesanData([]);
         setExpandedRows({});
         try {
             let url = "";
@@ -125,6 +127,18 @@ export default function CTReportPage() {
                     setNotInvoice(response.data.data.page_info.total_record);
                     setCount(response.data.data.page_info.total_record);
                     setLastPage(response.data.data.page_info.total_pages);
+                } else if (status === "3" && subTabStock === "summary") {
+                    const resData = response.data.data;
+                    if (Array.isArray(resData)) {
+                        setReportData(resData);
+                        setStockDipesanData([]);
+                    } else if (resData && typeof resData === "object") {
+                        setReportData(resData.stock || []);
+                        setStockDipesanData(resData.stock_dipesan || []);
+                    } else {
+                        setReportData([]);
+                        setStockDipesanData([]);
+                    }
                 } else {
                     setReportData(response.data.data || []);
                 }
@@ -140,7 +154,7 @@ export default function CTReportPage() {
     };
 
     const handleExport = async () => {
-        if (!activeTab || !reportData || reportData.length === 0) return;
+        if (!activeTab || (reportData.length === 0 && stockDipesanData.length === 0)) return;
         setIsExporting(true);
 
         try {
@@ -246,9 +260,9 @@ export default function CTReportPage() {
         }));
     }, []);
 
-    const renderExpandedRow = useCallback((row: ICTReport) => {
+    const renderExpandedRow = useCallback((row: ICTReport, prefix: "stock" | "stock_dipesan" = "stock") => {
         if (activeTab !== "3" || subTabStock !== "summary") return null;
-        const rowKey = row.item_type ?? "__empty__";
+        const rowKey = `${prefix}:${row.item_type ?? "__empty__"}`;
         if (!expandedRows[rowKey] || !Array.isArray(row.detail) || row.detail.length === 0) {
             return null;
         }
@@ -292,6 +306,54 @@ export default function CTReportPage() {
             </div>
         );
     }, [activeTab, subTabStock, expandedRows]);
+
+    const buildSummaryColumns = useCallback((prefix: "stock" | "stock_dipesan") => [
+        {
+            id: "expand",
+            header: "",
+            cell: ({ row }: { row: ICTReport }) => {
+                const hasDetail = Array.isArray(row.detail) && row.detail.length > 0;
+                if (!hasDetail) return null;
+                const rowKey = `${prefix}:${row.item_type ?? "__empty__"}`;
+                const isExpanded = !!expandedRows[rowKey];
+                return (
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            toggleRowExpand(rowKey);
+                        }}
+                        className="p-1.5 rounded-md hover:bg-gray-100 text-gray-600 transition-colors cursor-pointer"
+                        aria-label={isExpanded ? "Collapse detail" : "Expand detail"}
+                    >
+                        {isExpanded ? (
+                            <ChevronDown className="w-4 h-4 text-blue-600" />
+                        ) : (
+                            <ChevronRight className="w-4 h-4 text-gray-500" />
+                        )}
+                    </button>
+                );
+            }
+        },
+        {
+            id: "item_type",
+            header: "Jenis Barang",
+            accessorKey: "item_type",
+            cell: ({ row }: { row: ICTReport }) => <div className="text-sm capitalize font-semibold text-gray-800">{row.item_type || "-"}</div>
+        },
+        {
+            id: "qty",
+            header: "QTY",
+            accessorKey: "qty",
+            cell: ({ row }: { row: ICTReport }) => <div className="text-sm font-bold text-gray-800">{row.qty !== undefined && row.qty !== null ? Number(row.qty).toLocaleString('id-ID') : "0"}</div>
+        },
+        {
+            id: "weight",
+            header: "Berat (Gr)",
+            accessorKey: "weight",
+            cell: ({ row }: { row: ICTReport }) => <div className="text-sm font-bold text-gray-800">{row.weight ? formatNumber(row.weight) : "0"}</div>
+        }
+    ], [expandedRows, toggleRowExpand]);
 
     const activeTabsList = [
         { id: "1", label: "Belum Terima", icon: Inbox },
@@ -495,53 +557,7 @@ export default function CTReportPage() {
 
         if (activeTab === "3") {
             if (subTabStock === "summary") {
-                return [
-                    {
-                        id: "expand",
-                        header: "",
-                        cell: ({ row }: { row: ICTReport }) => {
-                            const hasDetail = Array.isArray(row.detail) && row.detail.length > 0;
-                            if (!hasDetail) return null;
-                            const rowKey = row.item_type ?? "__empty__";
-                            const isExpanded = !!expandedRows[rowKey];
-                            return (
-                                <button
-                                    type="button"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        toggleRowExpand(rowKey);
-                                    }}
-                                    className="p-1.5 rounded-md hover:bg-gray-100 text-gray-600 transition-colors cursor-pointer"
-                                    aria-label={isExpanded ? "Collapse detail" : "Expand detail"}
-                                >
-                                    {isExpanded ? (
-                                        <ChevronDown className="w-4 h-4 text-blue-600" />
-                                    ) : (
-                                        <ChevronRight className="w-4 h-4 text-gray-500" />
-                                    )}
-                                </button>
-                            );
-                        }
-                    },
-                    {
-                        id: "item_type",
-                        header: "Jenis Barang",
-                        accessorKey: "item_type",
-                        cell: ({ row }: { row: any }) => <div className="text-sm capitalize font-semibold text-gray-800">{row.item_type || "-"}</div>
-                    },
-                    {
-                        id: "qty",
-                        header: "QTY",
-                        accessorKey: "qty",
-                        cell: ({ row }: { row: any }) => <div className="text-sm font-bold text-gray-800">{row.qty !== undefined && row.qty !== null ? Number(row.qty).toLocaleString('id-ID') : "0"}</div>
-                    },
-                    {
-                        id: "weight",
-                        header: "Berat (Gr)",
-                        accessorKey: "weight",
-                        cell: ({ row }: { row: any }) => <div className="text-sm font-bold text-gray-800">{row.weight ? formatNumber(row.weight) : "0"}</div>
-                    }
-                ];
+                return buildSummaryColumns("stock");
             }
             return [
                 {
@@ -739,7 +755,14 @@ export default function CTReportPage() {
         }
 
         return [];
-    }, [activeTab, subTabStock, router, expandedRows, toggleRowExpand]);
+    }, [activeTab, subTabStock, router, buildSummaryColumns]);
+
+    const stockDipesanColumns = useMemo(() => {
+        if (activeTab === "3" && subTabStock === "summary") {
+            return buildSummaryColumns("stock_dipesan");
+        }
+        return [];
+    }, [activeTab, subTabStock, buildSummaryColumns]);
 
     const handlePageChange = (page: number) => {
         setFilter("page", page);
@@ -767,7 +790,7 @@ export default function CTReportPage() {
                 </div>
                 <button
                     onClick={handleExport}
-                    disabled={isExporting || reportData.length === 0 || isLoadingReport || !activeTab}
+                    disabled={isExporting || (reportData.length === 0 && stockDipesanData.length === 0) || isLoadingReport || !activeTab}
                     className="flex items-center gap-2 px-4 py-2 cursor-pointer bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 shadow-sm transition-all disabled:opacity-50"
                 >
                     {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4 text-red-500" />}
@@ -945,32 +968,69 @@ export default function CTReportPage() {
                         </div>
                     )}
 
-                    <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                        {isLoadingReport && (
-                            <div className="absolute inset-0 bg-white/60 backdrop-blur-sm z-10 flex flex-col items-center justify-center">
-                                <Loader2 className="w-8 h-8 animate-spin text-blue-600 mb-2" />
-                                <span className="text-sm font-medium text-gray-600">Memuat data...</span>
-                            </div>
+                    <div className="space-y-3">
+                        {activeTab === "3" && subTabStock === "summary" && (
+                            <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+                                Stok CT
+                            </h2>
                         )}
+                        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                            {isLoadingReport && (
+                                <div className="absolute inset-0 bg-white/60 backdrop-blur-sm z-10 flex flex-col items-center justify-center">
+                                    <Loader2 className="w-8 h-8 animate-spin text-blue-600 mb-2" />
+                                    <span className="text-sm font-medium text-gray-600">Memuat data...</span>
+                                </div>
+                            )}
 
-                        <Table
-                            data={reportData}
-                            columns={columns}
-                            pagination={activeTab === "4" ? true : false}
-                            lastPage={activeTab === "4" ? lastPage : undefined}
-                            total={activeTab === "4" ? count : undefined}
-                            onPageChange={handlePageChange}
-                            onPerPageChange={handlePerPageChange}
-                            onRowClick={activeTab === "3" && subTabStock === "summary" ? (row: ICTReport) => {
-                                if (Array.isArray(row.detail) && row.detail.length > 0) {
-                                    toggleRowExpand(row.item_type ?? "__empty__");
-                                }
-                            } : undefined}
-                            renderExpandedRow={activeTab === "3" && subTabStock === "summary" ? renderExpandedRow : undefined}
-                            currentPage={filters.page}
-                            perPage={filters.per_page}
-                        />
+                            <Table
+                                data={reportData}
+                                columns={columns}
+                                pagination={activeTab === "4" ? true : false}
+                                lastPage={activeTab === "4" ? lastPage : undefined}
+                                total={activeTab === "4" ? count : undefined}
+                                onPageChange={handlePageChange}
+                                onPerPageChange={handlePerPageChange}
+                                onRowClick={activeTab === "3" && subTabStock === "summary" ? (row: ICTReport) => {
+                                    if (Array.isArray(row.detail) && row.detail.length > 0) {
+                                        toggleRowExpand(`stock:${row.item_type ?? "__empty__"}`);
+                                    }
+                                } : undefined}
+                                renderExpandedRow={activeTab === "3" && subTabStock === "summary" ? (row: ICTReport) => renderExpandedRow(row, "stock") : undefined}
+                                currentPage={filters.page}
+                                perPage={filters.per_page}
+                            />
+                        </div>
                     </div>
+
+                    {activeTab === "3" && subTabStock === "summary" && (
+                        <div className="space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+                                    Stock Dipesan
+                                </h2>
+                            </div>
+                            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                                {isLoadingReport && (
+                                    <div className="absolute inset-0 bg-white/60 backdrop-blur-sm z-10 flex flex-col items-center justify-center">
+                                        <Loader2 className="w-8 h-8 animate-spin text-blue-600 mb-2" />
+                                        <span className="text-sm font-medium text-gray-600">Memuat data...</span>
+                                    </div>
+                                )}
+
+                                <Table
+                                    data={stockDipesanData}
+                                    columns={stockDipesanColumns}
+                                    pagination={false}
+                                    onRowClick={(row: ICTReport) => {
+                                        if (Array.isArray(row.detail) && row.detail.length > 0) {
+                                            toggleRowExpand(`stock_dipesan:${row.item_type ?? "__empty__"}`);
+                                        }
+                                    }}
+                                    renderExpandedRow={(row: ICTReport) => renderExpandedRow(row, "stock_dipesan")}
+                                />
+                            </div>
+                        </div>
+                    )}
                 </div>
             )}
         </div>
