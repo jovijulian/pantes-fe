@@ -102,8 +102,7 @@ export default function DepositDetailPage() {
         switch (status) {
             case '1': color = 'warning'; label = 'Baru'; break;
             case '2': color = 'info'; label = 'Valid'; break;
-            case '3': color = 'info'; label = 'Setor'; break;
-            case '4': color = 'success'; label = 'Lunas'; break;
+            case '3': color = 'info'; label = 'Selesai'; break;
             default: color = 'warning'; label = 'Baru'; break;
         }
         return <Badge color={color}>{label}</Badge>;
